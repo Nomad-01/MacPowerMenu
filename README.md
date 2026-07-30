@@ -20,36 +20,38 @@ Positive battery wattage means the battery is charging. Negative wattage means t
 
 - macOS 14 or later
 - Apple Silicon Mac (the app is designed and initially checked on an M4 Pro MacBook Pro)
-- Full Xcode 16 or later for the `.xcodeproj` app build and Xcode tests
+- Apple Command Line Tools with Swift 6.2 or later
 
-The repository also contains a Swift Package manifest so core compilation can be checked with Command Line Tools. Xcode is still required to produce and sign the normal `.app` bundle and exercise launch at login.
+Full Xcode is not required. The project uses the machine-level Command Line
+Tools for compilation, testing, app-bundle assembly, and ad-hoc signing.
 
 ## Build and run
 
-Open `MacPowerMenu.xcodeproj`, select the **MacPowerMenu** scheme, choose **My Mac**, and click Run. Or use:
+Run the portable self-test:
 
 ```sh
-open MacPowerMenu.xcodeproj
-xcodebuild -project MacPowerMenu.xcodeproj -scheme MacPowerMenu -destination 'platform=macOS' build
+./Scripts/test.sh
 ```
 
-Run Xcode unit tests with:
+Build and verify the signed app bundle:
 
 ```sh
-xcodebuild -project MacPowerMenu.xcodeproj -scheme MacPowerMenu -destination 'platform=macOS' test
+./Scripts/build_app.sh
 ```
 
-The portable core self-test can be run without XCTest/Testing libraries:
+The result is written to `dist/MacPowerMenu.app`. Launch it with:
 
 ```sh
-SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
-swiftc -sdk "$SDKROOT" \
-  Sources/MacPowerMenu/Models/Telemetry.swift \
-  Sources/MacPowerMenu/Utilities/TelemetryConversions.swift \
-  Sources/MacPowerMenu/Utilities/Formatting.swift \
-  Sources/MacPowerMenu/Services/HistoryStore.swift \
-  Scripts/CoreSelfTest.swift -o /tmp/mac-power-core-tests
-/tmp/mac-power-core-tests
+open dist/MacPowerMenu.app
+```
+
+For launch at login, install the signed bundle in a stable Applications
+location before enabling the setting:
+
+```sh
+mkdir -p "$HOME/Applications"
+ditto dist/MacPowerMenu.app "$HOME/Applications/MacPowerMenu.app"
+open "$HOME/Applications/MacPowerMenu.app"
 ```
 
 ## Measurements
@@ -67,8 +69,7 @@ Sources/MacPowerMenu/
 ├── Settings/     Persisted preferences
 ├── Utilities/    Conversions and formatting
 └── Views/        Popover, chart, settings, and diagnostics
-Tests/            Xcode/SwiftPM unit tests
-Scripts/          Framework-independent core self-test
+Scripts/          Portable test and signed app-bundle build scripts
 docs/             Measurement provenance and conversion notes
 ```
 
@@ -77,12 +78,12 @@ docs/             Measurement provenance and conversion notes
 - Several useful `AppleSmartBattery` and adapter keys are undocumented and can disappear or change on future macOS/hardware.
 - Adapter wattage/name is often not exposed. The app shows `Unavailable` in that case.
 - History is intentionally in memory and resets when the app quits.
-- Launch at login requires running the signed app bundle built by Xcode; it is not meaningful for the raw SwiftPM executable.
+- Launch at login requires running the signed `.app` bundle from a stable Applications location; it is not meaningful for the raw SwiftPM executable.
 - Battery condition text is not exposed on every Mac.
 
 ## Screenshots
 
-Screenshots will be added after the first Xcode app-bundle run and visual pass.
+Screenshots will be added after an app-bundle visual pass.
 
 ## Privacy
 

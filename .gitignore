@@ -2,6 +2,7 @@
 /.build
 /.home
 /DerivedData
+/dist
 *.xcuserstate
 xcuserdata/
 *.xccheckout
